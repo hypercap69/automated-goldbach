@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "primitive_event.schema.json",
+  "title": "PrimitiveEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_type",
+    "timestamp",
+    "symbol",
+    "timeframe",
+    "price_low",
+    "price_high"
+  ],
+  "properties": {
+    "event_id": { "type": "string" },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "fvg",
+        "order_block",
+        "rejection_block",
+        "goldbach_time",
+        "goldbach_swing",
+        "liquidity_sweep",
+        "turtle_soup"
+      ]
+    },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "symbol": { "type": "string" },
+    "timeframe": { "type": "string" },
+    "price_low": { "type": "number" },
+    "price_high": { "type": "number" },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "metadata": { "type": "object" }
+  }
+}

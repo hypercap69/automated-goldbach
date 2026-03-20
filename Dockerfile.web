@@ -1,0 +1,7 @@
+FROM python:3.11-slim
+
+WORKDIR /web
+
+COPY web /web
+
+CMD ["python", "-m", "http.server", "3000"]

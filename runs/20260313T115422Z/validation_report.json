@@ -1,0 +1,20 @@
+{
+  "input_path":"\/data\/sample\/NQ_1min_sample.csv",
+  "row_count":14972,
+  "output_path":"\/data\/runs\/20260313T115422Z\/NQ_canonical.csv",
+  "duplicate_timestamps":0,
+  "monotonic_increasing":true,
+  "inferred_frequency":"unknown",
+  "timezone_input":"America\/New_York",
+  "timezone_output":"UTC",
+  "columns":[
+    "timestamp",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "signals_count":59,
+  "trade_count":0
+}

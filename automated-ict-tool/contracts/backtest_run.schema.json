@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "backtest_run.schema.json",
+  "title": "BacktestRun",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "config_hash",
+    "data_hash",
+    "started_at",
+    "completed_at",
+    "summary_metrics"
+  ],
+  "properties": {
+    "run_id": { "type": "string" },
+    "config_hash": { "type": "string" },
+    "data_hash": { "type": "string" },
+    "started_at": { "type": "string", "format": "date-time" },
+    "completed_at": { "type": "string", "format": "date-time" },
+    "summary_metrics": { "type": "object" },
+    "trade_log_path": { "type": "string" },
+    "equity_curve_path": { "type": "string" },
+    "diagnostics_path": { "type": "string" }
+  }
+}

@@ -1,0 +1,107 @@
+# Goldbach Trading System Configuration
+
+# Trading sessions (Zurich time)
+sessions:
+  london:
+    enabled: true
+    start: "08:00"
+    end: "12:00"
+    timezone: "Europe/Zurich"
+
+  ny_am:
+    enabled: true
+    start: "14:30"
+    end: "17:00"
+    timezone: "Europe/Zurich"
+
+  ny_pm:
+    enabled: false
+    start: "17:00"
+    end: "21:00"
+    timezone: "Europe/Zurich"
+
+# Goldbach time filter
+goldbach:
+  target: 35
+  tolerance: 1  # Allow ±1 (so 34, 35, 36 are valid)
+
+# Timeframes
+timeframes:
+  execution: "1min"
+  htf_context: "27min"
+
+# PD Array detection parameters
+pd_arrays:
+  fvg:
+    enabled: true
+    min_gap_points: 5.0
+
+  order_block:
+    enabled: true
+    displacement_points: 20.0
+    lookback_candles: 3
+
+  rejection_block:
+    enabled: true
+    wick_ratio: 0.5
+    min_wick_points: 10.0
+
+  goldbach_swing:
+    enabled: true
+    lookback_periods: 50
+    min_swing_points: 5.0
+
+# Risk management
+risk:
+  contracts: 1  # Number of MNQ contracts
+  stop_points: 25  # Stop loss in points
+  target_points: 50  # Take profit in points
+  min_rr_ratio: 1.5  # Minimum risk:reward ratio
+  max_daily_loss: 100  # Daily loss limit in dollars
+  max_trades_per_session: 3
+  cooldown_after_loss_minutes: 15
+
+# Signal requirements
+signals:
+  require_pd_array: true  # Require price at PD array
+  min_strength: "MODERATE"  # WEAK, MODERATE, STRONG, PREMIUM
+  array_buffer_points: 3.0  # Buffer around PD arrays
+
+# Alerts
+alerts:
+  enabled: true
+  mode: "confirm"  # "auto" or "confirm"
+
+  telegram:
+    enabled: true
+    bot_token: "${TELEGRAM_BOT_TOKEN}"
+    chat_id: "${TELEGRAM_CHAT_ID}"
+
+  discord:
+    enabled: false
+    webhook_url: "${DISCORD_WEBHOOK_URL}"
+
+# Broker connection
+broker:
+  name: "tradovate"  # tradovate, interactive_brokers, tradestation
+  environment: "paper"  # paper or live
+  api_key: "${BROKER_API_KEY}"
+  api_secret: "${BROKER_API_SECRET}"
+
+# Data feed
+data:
+  provider: "tradovate"  # Source for market data
+  symbol: "MNQH5"  # MNQ March 2025 (update as needed)
+
+# Logging
+logging:
+  level: "INFO"
+  file: "logs/goldbach.log"
+  trade_journal: "data/trades.csv"
+
+# Backtest settings
+backtest:
+  start_date: "2025-01-01"
+  end_date: "2026-02-01"
+  initial_capital: 10000
+  commission_per_contract: 0.52

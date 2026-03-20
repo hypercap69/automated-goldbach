@@ -1,0 +1,18 @@
+{
+  "input_path": "/Users/mikesablaze/Downloads/frd_sample_futures_NQ/NQ_1min_sample.csv",
+  "row_count": 14972,
+  "output_path": "runs/manual_check/NQ_canonical.csv",
+  "duplicate_timestamps": 0,
+  "monotonic_increasing": true,
+  "inferred_frequency": "unknown",
+  "timezone_input": "America/New_York",
+  "timezone_output": "UTC",
+  "columns": [
+    "timestamp",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ]
+}

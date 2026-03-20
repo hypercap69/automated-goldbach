@@ -1,0 +1,60 @@
+timestamp,direction,strength,entry_price,stop_price,target_price,notes
+2026-03-13 11:43:26.293342,short,MODERATE,24832.0,24857.0,24782.0,Arrays: ob_bearish
+2026-03-13 11:43:26.299979,short,MODERATE,24837.25,24862.25,24787.25,Arrays: ob_bearish
+2026-03-13 11:43:26.326241,long,STRONG,24853.0,24828.0,24903.0,"Arrays: rb_bullish, rb_bullish"
+2026-03-13 11:43:26.361794,short,MODERATE,24689.25,24714.25,24639.25,Arrays: rb_bearish
+2026-03-13 11:43:26.387887,short,MODERATE,24747.25,24772.25,24697.25,Arrays: ob_bearish
+2026-03-13 11:43:26.426699,short,STRONG,24802.0,24827.0,24752.0,"Arrays: rb_bullish, fvg_bearish"
+2026-03-13 11:43:26.473522,long,STRONG,24610.25,24585.25,24660.25,"Arrays: rb_bullish, rb_bearish"
+2026-03-13 11:43:26.532063,short,MODERATE,24666.0,24691.0,24616.0,Arrays: ob_bearish
+2026-03-13 11:43:26.598804,short,STRONG,24692.0,24717.0,24642.0,"Arrays: ob_bearish, fvg_bearish"
+2026-03-13 11:43:26.955832,short,MODERATE,24790.25,24815.25,24740.25,Arrays: ob_bearish
+2026-03-13 11:43:27.310177,short,MODERATE,24919.5,24944.5,24869.5,Arrays: rb_bearish
+2026-03-13 11:43:27.526965,long,MODERATE,24888.25,24863.25,24938.25,Arrays: ob_bullish
+2026-03-13 11:43:27.917573,long,STRONG,24999.25,24974.25,25049.25,"Arrays: fvg_bullish, rb_bearish"
+2026-03-13 11:43:28.985339,short,MODERATE,24974.25,24999.25,24924.25,Arrays: rb_bearish
+2026-03-13 11:43:29.598778,short,STRONG,24978.75,25003.75,24928.75,"Arrays: ob_bullish, ob_bearish, rb_bearish"
+2026-03-13 11:43:30.278194,short,MODERATE,25014.5,25039.5,24964.5,Arrays: rb_bearish
+2026-03-13 11:43:31.035948,long,MODERATE,24853.25,24828.25,24903.25,Arrays: ob_bullish
+2026-03-13 11:43:31.860008,long,STRONG,24858.25,24833.25,24908.25,"Arrays: ob_bullish, ob_bearish"
+2026-03-13 11:43:32.658455,long,STRONG,24848.25,24823.25,24898.25,"Arrays: ob_bullish, ob_bearish"
+2026-03-13 11:43:33.571888,long,MODERATE,24907.75,24882.75,24957.75,Arrays: rb_bullish
+2026-03-13 11:43:34.734221,long,STRONG,24784.75,24759.75,24834.75,"Arrays: ob_bullish, ob_bullish, ob_bullish"
+2026-03-13 11:43:35.808446,long,MODERATE,24785.75,24760.75,24835.75,Arrays: rb_bullish
+2026-03-13 11:43:52.199316,long,MODERATE,24859.0,24834.0,24909.0,Arrays: fvg_bullish
+2026-03-13 11:43:56.086090,long,STRONG,24828.0,24803.0,24878.0,"Arrays: fvg_bullish, ob_bearish"
+2026-03-13 11:43:59.476940,short,MODERATE,24970.25,24995.25,24920.25,Arrays: rb_bearish
+2026-03-13 11:44:03.023137,short,STRONG,24989.25,25014.25,24939.25,"Arrays: rb_bearish, fvg_bearish, ob_bearish"
+2026-03-13 11:44:07.432396,long,MODERATE,24920.25,24895.25,24970.25,Arrays: fvg_bullish
+2026-03-13 11:44:12.049314,long,STRONG,24726.0,24701.0,24776.0,"Arrays: ob_bullish, ob_bullish, ob_bullish"
+2026-03-13 11:44:17.121558,long,STRONG,24874.0,24849.0,24924.0,"Arrays: rb_bullish, rb_bearish"
+2026-03-13 11:44:21.791553,long,STRONG,24877.5,24852.5,24927.5,"Arrays: rb_bullish, rb_bearish"
+2026-03-13 11:44:26.525506,short,MODERATE,24837.5,24862.5,24787.5,Arrays: fvg_bearish
+2026-03-13 11:44:31.942717,long,STRONG,24824.25,24799.25,24874.25,"Arrays: rb_bullish, rb_bullish, ob_bearish"
+2026-03-13 11:44:37.019284,long,STRONG,25005.0,24980.0,25055.0,"Arrays: rb_bullish, ob_bullish, ob_bullish, ob_bearish"
+2026-03-13 11:44:42.459882,long,STRONG,25012.5,24987.5,25062.5,"Arrays: rb_bullish, ob_bullish, ob_bullish, rb_bearish, ob_bearish"
+2026-03-13 11:44:49.209234,long,STRONG,25016.25,24991.25,25066.25,"Arrays: rb_bullish, ob_bullish, ob_bullish, rb_bearish, ob_bearish"
+2026-03-13 11:44:55.003449,long,STRONG,25015.5,24990.5,25065.5,"Arrays: rb_bullish, rb_bullish, ob_bullish, ob_bullish, rb_bearish, ob_bearish"
+2026-03-13 11:45:01.356600,short,STRONG,25107.5,25132.5,25057.5,"Arrays: ob_bearish, rb_bullish"
+2026-03-13 11:45:07.807473,long,STRONG,25040.5,25015.5,25090.5,"Arrays: ob_bullish, ob_bullish, rb_bullish, ob_bearish"
+2026-03-13 11:45:14.117974,long,STRONG,25069.25,25044.25,25119.25,"Arrays: rb_bullish, ob_bearish, rb_bullish, rb_bullish"
+2026-03-13 11:45:21.651026,long,STRONG,25139.5,25114.5,25189.5,"Arrays: rb_bullish, rb_bullish"
+2026-03-13 11:45:27.908935,short,MODERATE,25156.25,25181.25,25106.25,Arrays: rb_bearish
+2026-03-13 11:45:35.168452,long,STRONG,25291.25,25266.25,25341.25,"Arrays: rb_bullish, ob_bearish"
+2026-03-13 11:45:41.868086,short,MODERATE,25338.5,25363.5,25288.5,Arrays: ob_bearish
+2026-03-13 11:45:49.458202,short,STRONG,25350.75,25375.75,25300.75,"Arrays: ob_bearish, rb_bearish"
+2026-03-13 11:46:04.300302,long,MODERATE,25290.5,25265.5,25340.5,Arrays: rb_bullish
+2026-03-13 11:46:45.903415,short,STRONG,25028.0,25053.0,24978.0,"Arrays: fvg_bearish, fvg_bearish"
+2026-03-13 11:46:55.673277,long,MODERATE,25023.25,24998.25,25073.25,Arrays: rb_bullish
+2026-03-13 11:47:05.440165,short,MODERATE,25031.0,25056.0,24981.0,Arrays: fvg_bearish
+2026-03-13 11:47:15.662227,long,STRONG,24932.0,24907.0,24982.0,"Arrays: ob_bullish, rb_bullish, ob_bullish, ob_bullish, ob_bullish"
+2026-03-13 11:47:27.901635,short,MODERATE,24909.75,24934.75,24859.75,Arrays: rb_bearish
+2026-03-13 11:47:51.656209,long,STRONG,24952.75,24927.75,25002.75,"Arrays: rb_bullish, ob_bearish, ob_bullish"
+2026-03-13 11:48:04.247928,long,STRONG,24793.75,24768.75,24843.75,"Arrays: fvg_bullish, fvg_bearish"
+2026-03-13 11:48:16.181190,long,STRONG,24770.75,24745.75,24820.75,"Arrays: ob_bullish, ob_bullish, rb_bullish"
+2026-03-13 11:48:29.009764,short,MODERATE,24626.75,24651.75,24576.75,Arrays: fvg_bearish
+2026-03-13 11:48:41.832135,long,MODERATE,24637.75,24612.75,24687.75,Arrays: rb_bullish
+2026-03-13 11:48:55.932885,short,STRONG,25080.75,25105.75,25030.75,"Arrays: ob_bearish, ob_bearish, ob_bearish, rb_bearish, fvg_bearish"
+2026-03-13 11:49:09.570408,long,STRONG,24979.75,24954.75,25029.75,"Arrays: ob_bullish, ob_bullish, rb_bearish"
+2026-03-13 11:49:25.852970,long,STRONG,24995.75,24970.75,25045.75,"Arrays: rb_bullish, rb_bearish"
+2026-03-13 11:49:39.906835,long,PREMIUM,24953.0,24928.0,25003.0,"Arrays: rb_bullish, ob_bullish, ob_bullish, goldbach_low"
