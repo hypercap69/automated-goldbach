@@ -1,0 +1,1 @@
+"""GoldbachICT Strategy Engine."""
