@@ -60,9 +60,17 @@ class GoldbachICTTemplate:
     min_score: int = 7             # Minimum composite score to fire
 
     # ── Trade rules ───────────────────────────────────────────────────────
-    stop_points:   float = 5.0
-    target_points: float = 10.0
-    cooldown_bars: int   = 3       # Bars to skip after a fill
+    stop_points:       float = 5.0
+    target_points:     float = 10.0    # used only when use_level_targets=False
+    cooldown_bars:     int   = 3       # Bars to skip after a fill
+
+    # ── Level-to-level targets ─────────────────────────────────────────────
+    use_level_targets: bool  = False   # Target next Goldbach level instead of fixed pts
+    min_target_pts:    float = 25.0    # Minimum distance for level target
+
+    # ── Prop firm daily management ─────────────────────────────────────────
+    daily_target_pts:      float = 0.0   # Stop trading day once this PnL hit (0=disabled)
+    daily_trailing_dd_pts: float = 0.0   # Trailing drawdown from daily high (0=disabled)
 
     # ── Filters ───────────────────────────────────────────────────────────
     use_orb_filter:    bool = True   # ORB direction filter (9:30–9:40 ET)
@@ -79,4 +87,13 @@ class GoldbachICTTemplate:
     # ── Active setups ─────────────────────────────────────────────────────
     active_setups: list[str] = field(default_factory=lambda: [
         'OB', 'FVG', 'BR', 'EQ', 'HIPPO', 'OBx', 'FVGx', 'BRx',
+    ])
+
+    # ── Trifecta FVG-fill settings ─────────────────────────────────────────
+    fvg_entry_at_ce:      bool  = False  # Stop at CE (midpoint) — tighter risk
+    fvg_max_age_bars:     int   = 0      # Max bars since FVG formed (0 = no limit)
+    min_fvg_pts:          float = 0.0    # Minimum FVG gap size in points (0 = no limit)
+    require_htf_algo:     bool  = False  # Require slow (3× lookback) algo to agree
+    active_trifecta_plans: list[str] = field(default_factory=lambda: [
+        'extreme', 'liquidity', 'einstein', 'flow', 'rebalance',
     ])

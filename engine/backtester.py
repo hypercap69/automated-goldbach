@@ -19,10 +19,31 @@ from typing import Optional
 import pandas as pd
 import pytz
 
-from .goldbach.levels import add_goldbach_columns
+from .goldbach.levels import add_goldbach_columns, GB_PCTS
 from .goldbach.algo import compute_algo, compute_orb
 from .strategy import GoldbachICTTemplate
 from .evaluator import GoldbachICTEvaluator, Signal
+
+# Goldbach levels in price order (low → high)
+_GB_SORTED = ['g3','g11','g17','g29','g41','g47','g53','g71','g83','g89','g97']
+
+
+def _level_target(direction: str, entry_price: float, row, min_pts: float) -> float:
+    """
+    Find the first Goldbach level at least min_pts away from entry_price.
+    Uses the fill bar's Goldbach grid (row) to find the nearest valid level.
+    Falls back to entry_price ± min_pts if no level qualifies.
+    """
+    if direction == 'bull':
+        for lvl in _GB_SORTED:
+            if float(row[lvl]) >= entry_price + min_pts:
+                return float(row[lvl])
+        return entry_price + min_pts
+    else:
+        for lvl in reversed(_GB_SORTED):
+            if float(row[lvl]) <= entry_price - min_pts:
+                return float(row[lvl])
+        return entry_price - min_pts
 
 
 ET = pytz.timezone('America/New_York')
@@ -66,12 +87,31 @@ class Trade:
                 f"[{self.exit_reason}]")
 
 
+# ── Daily stats record ────────────────────────────────────────────────────────
+
+@dataclass
+class DayStats:
+    date:         object
+    trades:       int   = 0
+    pnl:          float = 0.0
+    stopped_by:   str   = 'none'   # 'daily_target' | 'trailing_dd' | 'eod' | 'no_setup'
+
+    @property
+    def hit_target(self) -> bool:
+        return self.stopped_by == 'daily_target'
+
+    @property
+    def hit_dd(self) -> bool:
+        return self.stopped_by == 'trailing_dd'
+
+
 # ── Result container ──────────────────────────────────────────────────────────
 
 @dataclass
 class BacktestResult:
-    trades:   list[Trade]
-    template: GoldbachICTTemplate
+    trades:    list[Trade]
+    template:  GoldbachICTTemplate
+    day_stats: list[DayStats] = field(default_factory=list)
 
     @property
     def total(self) -> int:
@@ -140,6 +180,118 @@ class BacktestResult:
 
         return {'smc_confirmed': _stats(conf), 'smc_unconfirmed': _stats(unconf)}
 
+    # ── Equity / drawdown analytics ───────────────────────────────────────────
+
+    def equity_curve(self) -> list[float]:
+        """Cumulative daily PnL, one value per trading day."""
+        cumulative, running = [], 0.0
+        for d in self.day_stats:
+            running += d.pnl
+            cumulative.append(running)
+        return cumulative
+
+    def max_drawdown(self) -> float:
+        """Peak-to-trough drawdown (pts) on the daily equity curve."""
+        curve = self.equity_curve()
+        if not curve:
+            return 0.0
+        peak = curve[0]
+        max_dd = 0.0
+        for v in curve:
+            peak = max(peak, v)
+            max_dd = max(max_dd, peak - v)
+        return max_dd
+
+    @property
+    def win_days(self) -> int:
+        return sum(1 for d in self.day_stats if d.pnl > 0)
+
+    @property
+    def loss_days(self) -> int:
+        return sum(1 for d in self.day_stats if d.pnl < 0)
+
+    @property
+    def flat_days(self) -> int:
+        return sum(1 for d in self.day_stats if d.pnl == 0)
+
+    @property
+    def best_day(self) -> float:
+        return max((d.pnl for d in self.day_stats), default=0.0)
+
+    @property
+    def worst_day(self) -> float:
+        return min((d.pnl for d in self.day_stats), default=0.0)
+
+    def prop_summary(self, pts_per_contract: float = 5.0, contracts: int = 5) -> str:
+        """Daily equity breakdown with prop-firm dollar conversion."""
+        mult  = pts_per_contract * contracts
+        curve = self.equity_curve()
+        total_days = len(self.day_stats)
+        if not total_days:
+            return ""
+
+        target_days   = sum(1 for d in self.day_stats if d.hit_target)
+        dd_days       = sum(1 for d in self.day_stats if d.hit_dd)
+        no_setup_days = sum(1 for d in self.day_stats if d.stopped_by == 'no_setup')
+        avg_day_pnl   = sum(d.pnl for d in self.day_stats) / total_days
+        max_dd        = self.max_drawdown()
+
+        lines = [
+            "",
+            f"  === Prop Firm Analysis ({contracts} contracts, ${pts_per_contract}/pt) ===",
+            f"  {'Trading days':25} {total_days:>4}",
+            f"  {'Win days':25} {self.win_days:>4}  ({self.win_days/total_days:.0%})",
+            f"  {'Loss days':25} {self.loss_days:>4}  ({self.loss_days/total_days:.0%})",
+            f"  {'Days hit daily target':25} {target_days:>4}  ({target_days/total_days:.0%})",
+            f"  {'Days stopped by DD':25} {dd_days:>4}  ({dd_days/total_days:.0%})",
+            f"  {'Days no setup fired':25} {no_setup_days:>4}  ({no_setup_days/total_days:.0%})",
+            f"  {'Best day':25} {self.best_day:>+7.1f} pts  (${self.best_day*mult:>+8,.0f})",
+            f"  {'Worst day':25} {self.worst_day:>+7.1f} pts  (${self.worst_day*mult:>+8,.0f})",
+            f"  {'Avg PnL per day':25} {avg_day_pnl:>+7.1f} pts  (${avg_day_pnl*mult:>+8,.0f})",
+            f"  {'Max equity drawdown':25} {max_dd:>7.1f} pts  (${max_dd*mult:>8,.0f})",
+            f"  {'Total PnL (60d)':25} {self.total_pnl:>+7.1f} pts  (${self.total_pnl*mult:>+8,.0f})",
+            "",
+            f"  {'Date':<12} {'Trades':>6} {'PnL':>8} {'$PnL':>9} {'Stopped by':<15}",
+            f"  {'-'*55}",
+        ]
+
+        running = 0.0
+        for d in self.day_stats:
+            running += d.pnl
+            lines.append(
+                f"  {str(d.date):<12} {d.trades:>6} {d.pnl:>+8.1f}"
+                f" {d.pnl*mult:>+9,.0f} {d.stopped_by:<15}"
+            )
+
+        lines.append(f"  {'-'*55}")
+        lines.append(f"  {'Cumulative':>30} {running:>+8.1f} pts  (${running*mult:>+8,.0f})")
+        return "\n".join(lines)
+
+    def daily_summary(self) -> str:
+        if not self.day_stats:
+            return ""
+        total_days    = len(self.day_stats)
+        target_days   = sum(1 for d in self.day_stats if d.hit_target)
+        dd_days       = sum(1 for d in self.day_stats if d.hit_dd)
+        no_setup_days = sum(1 for d in self.day_stats if d.stopped_by == 'no_setup')
+        avg_day_pnl   = sum(d.pnl for d in self.day_stats) / total_days if total_days else 0
+
+        lines = [
+            f"\n  Daily session breakdown ({total_days} trading days):",
+            f"  {'Days hit target':25} {target_days:>4}  ({target_days/total_days:.0%})",
+            f"  {'Days stopped by DD':25} {dd_days:>4}  ({dd_days/total_days:.0%})",
+            f"  {'Days no setup fired':25} {no_setup_days:>4}  ({no_setup_days/total_days:.0%})",
+            f"  {'Avg PnL per day':25} {avg_day_pnl:>+7.1f} pts",
+            "",
+            f"  {'Date':<12} {'Trades':>6} {'PnL':>8} {'Stopped by':<15}",
+            f"  {'-'*45}",
+        ]
+        for d in self.day_stats:
+            lines.append(
+                f"  {str(d.date):<12} {d.trades:>6} {d.pnl:>+8.1f} {d.stopped_by:<15}"
+            )
+        return "\n".join(lines)
+
     def summary(self, verbose: bool = True) -> str:
         lines = [
             "=" * 54,
@@ -174,6 +326,8 @@ class BacktestResult:
                         f"WR {s['win_rate']:.1%}  PnL {s['pnl']:+.1f}"
                     )
 
+        if self.day_stats:
+            lines.append(self.daily_summary())
         lines.append("=" * 54)
         return "\n".join(lines)
 
@@ -190,9 +344,9 @@ class GoldbachICTBacktester:
         print(result.summary())
     """
 
-    def __init__(self, template: GoldbachICTTemplate):
+    def __init__(self, template: GoldbachICTTemplate, evaluator=None):
         self.t  = template
-        self.ev = GoldbachICTEvaluator(template)
+        self.ev = evaluator if evaluator is not None else GoldbachICTEvaluator(template)
 
     def run(self, df: pd.DataFrame) -> BacktestResult:
         """
@@ -223,100 +377,157 @@ class GoldbachICTBacktester:
         orb_by_date = self._compute_orb(df, idx_et)
 
         # ── Main loop ─────────────────────────────────────────────────────
-        trades:       list[Trade] = []
-        pending:      Optional[Signal] = None   # signal waiting for fill
-        position:     Optional[Trade]  = None   # open trade
+        trades:       list[Trade]    = []
+        day_stats:    list[DayStats] = []
+        pending:      Optional[Signal] = None
+        position:     Optional[Trade]  = None
         cooldown_end: int = 0
 
+        # Daily state
+        current_date      = None
+        day_pnl:    float = 0.0
+        day_peak:   float = 0.0   # high water mark for trailing DD
+        day_trades: int   = 0
+        day_halted: bool  = False  # session stopped by target or DD
+        day_closed: bool  = False  # day_stats entry already written
+
+        def _close_day(date, reason):
+            nonlocal day_closed
+            if not day_closed:
+                day_stats.append(DayStats(
+                    date=date, trades=day_trades,
+                    pnl=day_pnl, stopped_by=reason,
+                ))
+                day_closed = True
+
         for i in range(len(df)):
-            bar       = df.iloc[i]
-            bar_ts    = idx_et[i]
-            date      = dates[i]
-            orb_dir   = orb_by_date.get(date, 'neither')
-            is_eod    = (bar_ts.hour == 15 and bar_ts.minute >= 55) or bar_ts.hour >= 16
+            bar    = df.iloc[i]
+            bar_ts = idx_et[i]
+            date   = dates[i]
+            is_eod = (bar_ts.hour == 15 and bar_ts.minute >= 55) or bar_ts.hour >= 16
+
+            # ── New day housekeeping ──────────────────────────────────────
+            if date != current_date:
+                if current_date is not None:
+                    reason = 'eod' if day_trades > 0 else 'no_setup'
+                    _close_day(current_date, reason)
+                current_date = date
+                day_pnl      = 0.0
+                day_peak     = 0.0
+                day_trades   = 0
+                day_halted   = False
+                day_closed   = False
+                pending      = None
+
+            orb_dir = orb_by_date.get(date, 'neither')
+
+            # ── Skip halted sessions ──────────────────────────────────────
+            if day_halted and position is None:
+                continue
 
             # ── Manage open position ──────────────────────────────────────
             if position is not None:
-                sig  = position.signal
-                fill = position.fill_price
+                sig = position.signal
 
                 hit_target = hit_stop = False
                 if sig.direction == 'bull':
                     if bar['high'] >= sig.target_price:
-                        hit_target = True
-                        exit_px = sig.target_price
+                        hit_target = True; exit_px = sig.target_price
                     elif bar['low'] <= sig.stop_price:
-                        hit_stop = True
-                        exit_px = sig.stop_price
+                        hit_stop = True;   exit_px = sig.stop_price
                 else:
                     if bar['low'] <= sig.target_price:
-                        hit_target = True
-                        exit_px = sig.target_price
+                        hit_target = True; exit_px = sig.target_price
                     elif bar['high'] >= sig.stop_price:
-                        hit_stop = True
-                        exit_px = sig.stop_price
+                        hit_stop = True;   exit_px = sig.stop_price
 
                 if hit_target or hit_stop or is_eod:
                     if is_eod and not hit_target and not hit_stop:
-                        exit_px = float(bar['close'])
-                        reason  = 'eod'
+                        exit_px = float(bar['close']); reason = 'eod'
                     else:
                         reason = 'target' if hit_target else 'stop'
+
                     position.exit_price  = exit_px
                     position.exit_bar    = i
                     position.exit_time   = bar_ts
                     position.exit_reason = reason
                     trades.append(position)
-                    position     = None
+
+                    trade_pnl  = position.pnl
+                    day_pnl   += trade_pnl
+                    day_trades += 1
+                    day_peak   = max(day_peak, day_pnl)
+                    position   = None
                     cooldown_end = i + t.cooldown_bars
-                continue  # don't look for new entry while in trade
+
+                    # ── Prop firm daily limits ────────────────────────────
+                    if t.daily_target_pts > 0 and day_pnl >= t.daily_target_pts:
+                        day_halted = True
+                        _close_day(date, 'daily_target')
+                        continue
+                    if t.daily_trailing_dd_pts > 0 and (day_peak - day_pnl) >= t.daily_trailing_dd_pts:
+                        day_halted = True
+                        _close_day(date, 'trailing_dd')
+                        continue
+
+                continue
 
             # ── Attempt fill on pending signal ────────────────────────────
             if pending is not None:
                 sig = pending
-                # Limit fill: bar must touch the entry level
-                if sig.direction == 'bull' and bar['low'] <= sig.entry_price <= bar['high']:
-                    position = Trade(
-                        signal=sig,
-                        fill_price=sig.entry_price,
-                        fill_bar=i,
-                        fill_time=bar_ts,
-                    )
-                elif sig.direction == 'bear' and bar['low'] <= sig.entry_price <= bar['high']:
-                    position = Trade(
-                        signal=sig,
-                        fill_price=sig.entry_price,
-                        fill_bar=i,
-                        fill_time=bar_ts,
-                    )
-                # Cancel pending if price moves far away (gap > 3×tol) or EOD
+                touched = bar['low'] <= sig.entry_price <= bar['high']
+                if touched:
+                    # Compute target: level-to-level or fixed
+                    if t.use_level_targets:
+                        tgt = _level_target(
+                            sig.direction, sig.entry_price,
+                            bar, t.min_target_pts,
+                        )
+                        sig = Signal(
+                            timestamp      = sig.timestamp,
+                            direction      = sig.direction,
+                            setup          = sig.setup,
+                            entry_price    = sig.entry_price,
+                            stop_price     = sig.stop_price,
+                            target_price   = tgt,
+                            score          = sig.score,
+                            goldbach_level = sig.goldbach_level,
+                            smc_confirmed  = sig.smc_confirmed,
+                            bar_index      = sig.bar_index,
+                        )
+                    position = Trade(signal=sig, fill_price=sig.entry_price,
+                                     fill_bar=i, fill_time=bar_ts)
+                    pending  = None
+                    continue
                 else:
                     tol = t.entry_po3 * t.tol_factor * 3
-                    if (abs(bar['close'] - sig.entry_price) > tol) or is_eod:
+                    if abs(bar['close'] - sig.entry_price) > tol or is_eod:
                         pending = None
-                if position:
-                    pending = None
-                    continue
 
             # ── Look for new signal ───────────────────────────────────────
             if position is None and i >= cooldown_end and not is_eod:
                 sig = self.ev.evaluate_bar(df, i, orb_dir)
                 if sig is not None:
-                    # If SMC confirmation required, skip unconfirmed signals
                     if t.use_smc_confirmation and not sig.smc_confirmed:
                         continue
                     pending = sig
 
-        # ── Force-close any still-open position at end of data ────────────
+        # ── Force-close open position and last day ────────────────────────
         if position is not None:
             last_bar = df.iloc[-1]
             position.exit_price  = float(last_bar['close'])
             position.exit_bar    = len(df) - 1
             position.exit_time   = idx_et[-1]
             position.exit_reason = 'eod'
+            day_pnl   += position.pnl
+            day_trades += 1
             trades.append(position)
 
-        return BacktestResult(trades=trades, template=t)
+        if current_date is not None and not day_halted:
+            reason = 'eod' if day_trades > 0 else 'no_setup'
+            _close_day(current_date, reason)
+
+        return BacktestResult(trades=trades, template=t, day_stats=day_stats)
 
     # ── ORB helper ────────────────────────────────────────────────────────────
 

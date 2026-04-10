@@ -36,6 +36,10 @@ def compute_algo(
     df['m_up'] = (df['mom'] > 0).astype(int)
     df['m_dn'] = (df['mom'] < 0).astype(int)
 
+    # Slow (HTF) momentum: 3× lookback for higher-timeframe bias gate
+    htf_mom = df['close'] - df['close'].shift(lookback * 3)
+    df['htf_algo'] = np.where(htf_mom > 0, 1, 2)
+
     p    = df['pct']
     m_up = df['mom'] > 0
     m_dn = df['mom'] < 0

@@ -1,11 +1,11 @@
 """
-GoldbachICT Engine — Quick backtest runner.
+GoldbachICT Engine — Prop Firm Scenario Analysis.
 
-Downloads 60 days of NQ 5-min data via yfinance and runs four variants:
-  1. Goldbach only          (no SMC confirmation)
-  2. Goldbach + SMC FVG/OB  (require primitive at level, no structure)
-  3. Goldbach + structure   (require BOS/CHoCH, no primitive)
-  4. Full GoldbachICT       (both primitive + structure confirmation)
+Runs the Trifecta CE strategy (best configuration) under three
+prop firm constraint profiles and prints full equity breakdowns.
+
+Prop firm model: 5 contracts, NQ ($5/pt/contract = $25/pt)
+Target: 30-50 pts/day gross, trailing drawdown protection.
 
 Run:
     python run_backtest.py
@@ -19,8 +19,12 @@ import pytz
 
 from engine.strategy import GoldbachICTTemplate
 from engine.backtester import GoldbachICTBacktester
+from engine.trifecta_evaluator import TrifectaEvaluator
 
 ET = pytz.timezone('America/New_York')
+
+CONTRACTS       = 5
+PTS_PER_CONTRACT = 5.0   # NQ $5/pt/contract
 
 # ── Download NQ data ──────────────────────────────────────────────────────────
 print("Downloading NQ 5-min data (60 days)...")
@@ -31,40 +35,77 @@ raw.index = raw.index.tz_convert(ET)
 print(f"  {len(raw):,} bars  |  {raw.index[0].date()} to {raw.index[-1].date()}\n")
 
 
-# ── Variant definitions ───────────────────────────────────────────────────────
-variants = [
-    # ── Baseline ──────────────────────────────────────────────────────────
+# ── Trifecta CE base parameters ───────────────────────────────────────────────
+_BASE = dict(
+    use_orb_filter          = True,
+    use_smc_confirmation    = False,
+    use_goldbach_time       = False,
+    use_level_targets       = True,
+    min_target_pts          = 15.0,
+    min_score               = 3,
+    smc_lookback_bars       = 30,
+    smc_buffer_pts          = 10.0,
+    fvg_entry_at_ce         = True,
+    active_trifecta_plans   = ['extreme', 'liquidity'],
+    cooldown_bars           = 3,
+)
+
+# ── Prop firm scenarios ───────────────────────────────────────────────────────
+scenarios = [
+    # ── Baseline: no daily limits (theoretical max) ───────────────────────────
     GoldbachICTTemplate(
-        name                 = "Baseline (Goldbach only)",
-        use_orb_filter       = False,
-        use_smc_confirmation = False,
-        use_goldbach_time    = False,
-        min_score            = 5,
+        name                    = "No limits (theoretical max)",
+        daily_target_pts        = 0.0,
+        daily_trailing_dd_pts   = 0.0,
+        **_BASE,
     ),
-    # ── v1: Selected strategy — score 7 + ORB ─────────────────────────────
+    # ── Scenario A: Loose — let winners run, wide DD ──────────────────────────
     GoldbachICTTemplate(
-        name                 = "GoldbachICT v1 [SELECTED]",
-        use_orb_filter       = True,
-        use_smc_confirmation = False,
-        use_goldbach_time    = False,
-        min_score            = 7,
-        # Score 7 + ORB filter: 75% WR, PF 6.0, 32 trades / 60 days
+        name                    = "Scenario A: loose (target=50, DD=30)",
+        daily_target_pts        = 50.0,
+        daily_trailing_dd_pts   = 30.0,
+        **_BASE,
     ),
-    # ── v1b: v1 without EQ (80% WR, fewer trades) ─────────────────────────
+    # ── Scenario B: Moderate — standard prop firm ─────────────────────────────
     GoldbachICTTemplate(
-        name                 = "GoldbachICT v1b (no EQ)",
-        use_orb_filter       = True,
-        use_smc_confirmation = False,
-        use_goldbach_time    = False,
-        min_score            = 7,
-        active_setups        = ['OB','FVG','BR','OBx','FVGx','BRx','HIPPO'],
-        # EQ removed: 80% WR, PF 8.0, ~25 trades / 60 days
+        name                    = "Scenario B: moderate (target=30, DD=20)",
+        daily_target_pts        = 30.0,
+        daily_trailing_dd_pts   = 20.0,
+        **_BASE,
+    ),
+    # ── Scenario C: Tight — protect capital first ─────────────────────────────
+    GoldbachICTTemplate(
+        name                    = "Scenario C: tight (target=20, DD=15)",
+        daily_target_pts        = 20.0,
+        daily_trailing_dd_pts   = 15.0,
+        **_BASE,
+    ),
+    # ── Scenario D: Target-only (no trailing DD) ──────────────────────────────
+    GoldbachICTTemplate(
+        name                    = "Scenario D: target only (target=30, no DD)",
+        daily_target_pts        = 30.0,
+        daily_trailing_dd_pts   = 0.0,
+        **_BASE,
     ),
 ]
 
-# ── Run each variant ──────────────────────────────────────────────────────────
-for template in variants:
-    bt     = GoldbachICTBacktester(template)
+# ── Run ───────────────────────────────────────────────────────────────────────
+for template in scenarios:
+    ev     = TrifectaEvaluator(template)
+    bt     = GoldbachICTBacktester(template, evaluator=ev)
     result = bt.run(raw)
-    print(result.summary())
+
+    # Core trade stats (compact)
+    print("=" * 60)
+    print(f"  {template.name}")
+    print("=" * 60)
+    print(f"  Trades        : {result.total}  ({result.total/max(len(result.day_stats),1):.1f}/day)")
+    print(f"  Win Rate      : {result.win_rate:.1%}")
+    print(f"  Profit Factor : {result.profit_factor:.2f}")
+    print(f"  Avg Win       : {result.avg_win:+.1f} pts")
+    print(f"  Avg Loss      : {result.avg_loss:+.1f} pts")
+    print(f"  Expectancy    : {result.expectancy:+.2f} pts/trade")
+
+    # Prop firm analysis (full daily breakdown + equity metrics)
+    print(result.prop_summary(pts_per_contract=PTS_PER_CONTRACT, contracts=CONTRACTS))
     print()
